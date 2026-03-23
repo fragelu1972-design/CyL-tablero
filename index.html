@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cifras y Letras - Versión Final Corregida</title>
+    <style>
+        :root { --primary: #1a2a6c; --secondary: #f2a365; --accent: #e74c3c; --success: #2ecc71; --dark: #2c3e50; }
+        body { font-family: 'Segoe UI', sans-serif; background: #f0f4f8; margin: 0; height: 100vh; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+        .container { background: white; width: 95vw; max-width: 550px; height: 98vh; padding: 10px; border-radius: 12px; box-shadow: 0 5px 15px rgba(0,0,0,0.2); display: flex; flex-direction: column; border: 2px solid var(--primary); position: relative; }
+        
+        .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 5px; background: var(--dark); padding: 8px 12px; border-radius: 8px; color: white; }
+        .timer-section { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+        .timer-box { font-size: 1.8rem; font-family: monospace; font-weight: bold; min-width: 100px; text-align: center; line-height: 1; }
+        .timer-running { color: var(--accent); }
+        
+        .score-display { font-size: 1.1rem; font-weight: bold; color: var(--secondary); }
+        .btn-main { background: var(--primary); color: white; border: none; padding: 8px; border-radius: 5px; cursor: pointer; font-weight: bold; flex: 1; font-size: 0.9rem; text-transform: uppercase; }
+        .btn-finish { background: #555; color: white; border: none; padding: 10px; border-radius: 5px; cursor: pointer; font-weight: bold; width: 100%; margin-top: auto; }
+        
+        .display-box { font-size: 1.5rem; font-weight: bold; background: var(--dark); color: #fff; min-height: 40px; display: flex; align-items: center; justify-content: center; border-radius: 6px; margin: 5px 0; letter-spacing: 5px; position: relative; }
+        .btn-backspace { position: absolute; right: 5px; background: #e67e22; color: white; border: none; border-radius: 4px; padding: 2px 8px; cursor: pointer; font-size: 0.9rem; letter-spacing: normal; }
+
+        .keyboard { display: flex; flex-wrap: wrap; justify-content: center; gap: 3px; background: #f1f1f1; padding: 5px; border-radius: 6px; }
+        .key { background: white; border: 1px solid #ccc; border-radius: 4px; padding: 8px; min-width: 38px; font-weight: bold; cursor: pointer; font-size: 1rem; }
+        .key:disabled { background: #dcdde1 !important; color: #7f8c8d !important; cursor: not-allowed; opacity: 0.6; }
+        .accent-key { background: #d5e6f5; border: 1px solid #3498db; color: #2980b9; }
+
+        .play-area { background: #e8f0fe; padding: 8px; border-radius: 8px; margin-top: 5px; flex-grow: 1; overflow-y: auto; text-align: center; border: 1px solid #3498db; }
+        .target-input { font-size: 1.8rem; width: 100px; text-align: center; font-weight: bold; color: var(--accent); border: 3px solid var(--accent); border-radius: 6px; margin: 5px auto; display: block; }
+        .word-box { background:white; min-height:40px; display:flex; align-items:center; justify-content:center; font-weight:bold; letter-spacing:3px; border:2px solid #3498db; border-radius:5px; font-size: 1.5rem; margin: 5px 0; color: var(--primary); }
+        
+        #historial { background: white; border: 1px solid #ccc; border-radius: 6px; margin-top: 10px; padding: 8px; text-align: left; max-height: 100px; overflow-y: auto; font-size: 0.9rem; }
+        #historial ul { margin: 0; padding-left: 20px; }
+
+        .hidden { display: none !important; }
+        .screen-final { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: var(--primary); color: white; display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 100; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div id="pantallaFinal" class="screen-final hidden">
+        <h1>🏆 PARTIDA FINALIZADA 🏆</h1>
+        <div id="ptsFinal" style="font-size: 5rem; font-weight: 900; color: var(--secondary);">0</div>
+        <button onclick="nuevaPartida()" class="btn-main" style="max-width: 250px; padding: 15px; background: var(--success);">🔄 NUEVA PARTIDA</button>
+    </div>
+
+    <div class="header">
+        <div class="timer-section">
+            <div id="reloj" class="timer-box">00:60</div>
+            <div style="display:flex; gap:4px; align-items:center;">
+                <input type="number" id="customTime" style="width:40px; font-size:0.7rem;" value="60">
+                <button onclick="actualizarRelojEstatico()" style="font-size:0.6rem;">OK</button>
+            </div>
+        </div>
+        <div class="score-display">PUNTOS: <span id="ptsTotal">0</span></div>
+    </div>
+    
+    <div style="display:flex; gap:4px; margin: 8px 0;">
+        <button onclick="cambiarModo('cifras')" class="btn-main">🔢 CIFRAS</button>
+        <button onclick="cambiarModo('letras')" class="btn-main" style="background:#8e44ad">🔡 LETRAS</button>
+    </div>
+
+    <div id="secCifras">
+        <div class="keyboard">
+            <button class="key" onclick="addNum(1)">1</button>
+            <button class="key" onclick="addNum(2)">2</button>
+            <button class="key" onclick="addNum(3)">3</button>
+            <button class="key" onclick="addNum(4)">4</button>
+            <button class="key" onclick="addNum(5)">5</button>
+            <button class="key" onclick="addNum(6)">6</button>
+            <button class="key" onclick="addNum(7)">7</button>
+            <button class="key" onclick="addNum(8)">8</button>
+            <button class="key" onclick="addNum(9)">9</button>
+            <button class="key" onclick="addNum(10)">10</button>
+            <button class="key" onclick="addNum(25)">25</button>
+            <button class="key" onclick="addNum(50)">50</button>
+            <button class="key" onclick="addNum(75)">75</button>
+            <button class="key" onclick="addNum(100)">100</button>
+        </div>
+        <div class="display-box">
+            <span id="txtNums">---</span>
+            <button class="btn-backspace" onclick="corregirUltimoNum()">🔙</button>
+        </div>
+        <div id="calcAreaCifras" class="play-area hidden">
+            <p style="margin:2px; font-size:0.8rem;">Escribe el nº objetivo:</p>
+            <input type="number" id="targetVal" class="target-input" onkeyup="checkTarget(this)">
+            <div id="calculadora" class="hidden">
+                <div id="calcStatus" style="background:white; padding:5px; font-size:0.8rem; border-radius:4px; margin-bottom:5px; border:1px solid #ccc;">...</div>
+                <div id="numsParaCalc"></div>
+                <div style="display:flex; justify-content:center; gap:3px; margin-top:10px;">
+                    <button class="key" onclick="setOp('+')">+</button><button class="key" onclick="setOp('-')">−</button><button class="key" onclick="setOp('*')">×</button><button class="key" onclick="setOp('/')">÷</button>
+                </div>
+                <div id="historial">
+                    <strong>Pasos:</strong>
+                    <ul id="listaPasos"></ul>
+                </div>
+                <button onclick="resetCalc()" style="background:#e67e22; color:white; border:none; padding:10px; width:100%; border-radius:4px; cursor:pointer; font-weight:bold; margin-top:8px;">♻️ REINICIAR CÁLCULOS</button>
+            </div>
+        </div>
+        <button onclick="resetTodoCifras()" style="font-size:0.6rem; width:100%; margin-top:5px;">LIMPIAR TABLERO COMPLETO</button>
+    </div>
+
+    <div id="secLetras" class="hidden">
+        <div class="keyboard" id="kbAbecedario"></div>
+        <div class="display-box">
+            <span id="txtLets">----------</span>
+            <button class="btn-backspace" onclick="corregirUltimaLetraPrevia()">🔙</button>
+        </div>
+        <div id="playAreaLetras" class="play-area hidden">
+            <div id="wordDisplay" class="word-box"></div>
+            <div style="font-size:0.7rem;">Tus letras:</div>
+            <div id="letrasParaJugar" style="margin-bottom: 5px;"></div>
+            <div style="font-size:0.7rem;">Tildes:</div>
+            <div id="tildesParaJugar" style="margin-bottom: 10px;"></div>
+            <button onclick="borrarPalabra()" style="background:#7f8c8d; color:white; padding:10px; width:100%; border-radius:4px; border:none; font-weight:bold; cursor:pointer;">BORRAR PALABRA</button>
+            <div id="validadorLetras" class="hidden" style="margin-top:10px; background:white; padding:5px; border-radius:5px;">
+                <p style="margin:2px;">¿Palabra válida?</p>
+                <button onclick="puntosLetras(true)" style="background:var(--success); color:white; padding:8px 20px; border-radius:4px; border:none; font-weight:bold;">SÍ</button>
+                <button onclick="puntosLetras(false)" style="background:var(--accent); color:white; padding:8px 20px; border-radius:4px; border:none; font-weight:bold;">NO</button>
+            </div>
+        </div>
+        <button onclick="resetTodoLetras()" style="font-size:0.6rem; width:100%; margin-top:5px;">LIMPIAR LETRAS</button>
+    </div>
+
+    <button class="btn-finish" onclick="terminarPartida()">🏁 FINALIZAR PARTIDA</button>
+</div>
+
+<script>
+    let numsElegidos = [], letrasElegidas = [], pNumIdx = null, operacion = null, palabraAct = "";
+    let crono, tiempoAgotado = false, totalPuntos = 0, puntosDadosRonda = false;
+
+    // Inicializar Abecedario
+    const abc = "ABCDEFGHIJKLMNÑOPQRSTUVWXYZ".split("");
+    abc.forEach(l => {
+        let b = document.createElement('button'); b.className = 'key'; b.innerText = l;
+        b.onclick = () => addLetra(l);
+        document.getElementById('kbAbecedario').appendChild(b);
+    });
+
+    function actualizarRelojEstatico() {
+        if(!crono) {
+            let t = document.getElementById('customTime').value;
+            document.getElementById('reloj').innerText = "00:" + (t < 10 ? "0"+t : t);
+        }
+    }
+    actualizarRelojEstatico();
+
+    function cambiarModo(modo) {
+        detenerCrono();
+        resetTodoCifras();
+        resetTodoLetras();
+        document.getElementById('secCifras').classList.toggle('hidden', modo !== 'cifras');
+        document.getElementById('secLetras').classList.toggle('hidden', modo !== 'letras');
+    }
+
+    function iniciarCrono() {
+        detenerCrono();
+        let seg = parseInt(document.getElementById('customTime').value);
+        document.getElementById('reloj').classList.add('timer-running');
+        crono = setInterval(() => {
+            seg--;
+            document.getElementById('reloj').innerText = "00:" + (seg < 10 ? "0"+seg : seg);
+            if(seg <= 0) { 
+                clearInterval(crono); tiempoAgotado = true; 
+                document.getElementById('reloj').innerText = "FIN";
+                if(letrasElegidas.length === 10) document.getElementById('validadorLetras').classList.remove('hidden');
+            }
+        }, 1000);
+    }
+
+    function detenerCrono() { clearInterval(crono); crono = null; tiempoAgotado = false; puntosDadosRonda = false; actualizarRelojEstatico(); }
+
+    // CIFRAS
+    function addNum(n) {
+        if(numsElegidos.length < 6) {
+            numsElegidos.push({val: n, original: true, usado: false});
+            actualizarTxtNums();
+            if(numsElegidos.length === 6) document.getElementById('calcAreaCifras').classList.remove('hidden');
+        }
+    }
+
+    function corregirUltimoNum() {
+        if(numsElegidos.length > 0 && !crono) {
+            numsElegidos.pop();
+            actualizarTxtNums();
+            document.getElementById('calcAreaCifras').classList.add('hidden');
+        }
+    }
+
+    function actualizarTxtNums() {
+        const t = numsElegidos.filter(n=>n.original).map(x => x.val).join(" ");
+        document.getElementById('txtNums').innerText = t || "---";
+    }
+
+    function checkTarget(el) {
+        if(el.value.length >= 2 && !crono) {
+            document.getElementById('calculadora').classList.remove('hidden');
+            iniciarCrono(); pintarBotonesCifras();
+        }
+    }
+
+    function pintarBotonesCifras() {
+        const div = document.getElementById('numsParaCalc'); div.innerHTML = "";
+        numsElegidos.forEach((obj, index) => {
+            let b = document.createElement('button'); b.className = 'key'; b.style.margin = "2px"; b.innerText = obj.val;
+            if(!obj.original) { b.style.background = "#9b59b6"; b.style.color="white"; }
+            if(obj.usado) b.disabled = true;
+            b.onclick = () => { if(!tiempoAgotado) procesarCalculo(index, b); };
+            div.appendChild(b);
+        });
+    }
+
+    function procesarCalculo(index, btn) {
+        if(pNumIdx === null) { pNumIdx = index; btn.disabled = true; document.getElementById('calcStatus').innerText = numsElegidos[index].val + " ..."; } 
+        else if(operacion) {
+            let v1 = numsElegidos[pNumIdx].val;
+            let v2 = numsElegidos[index].val;
+            let res = eval(`${v1}${operacion}${v2}`);
+            if(res < 0 || !Number.isInteger(res)) return;
+
+            const li = document.createElement('li');
+            li.innerText = `${v1} ${operacion} ${v2} = ${res}`;
+            document.getElementById('listaPasos').appendChild(li);
+
+            numsElegidos[pNumIdx].usado = true; numsElegidos[index].usado = true;
+            numsElegidos.push({val: res, original: false, usado: false});
+            
+            if(res === parseInt(document.getElementById('targetVal').value) && !puntosDadosRonda) {
+                totalPuntos += 10; document.getElementById('ptsTotal').innerText = totalPuntos; puntosDadosRonda = true;
+            }
+            pNumIdx = null; operacion = null; pintarBotonesCifras();
+            document.getElementById('calcStatus').innerText = "Último: " + res;
+        }
+    }
+
+    function setOp(o) { if(pNumIdx !== null) { operacion = o; document.getElementById('calcStatus').innerText = numsElegidos[pNumIdx].val + " " + o; } }
+
+    function resetCalc() { 
+        document.getElementById('listaPasos').innerHTML = "";
+        numsElegidos = numsElegidos.filter(n => n.original).map(n => ({...n, usado: false}));
+        pintarBotonesCifras();
+        document.getElementById('calcStatus').innerText = "...";
+    }
+
+    function resetTodoCifras() { 
+        numsElegidos = []; 
+        document.getElementById('listaPasos').innerHTML = "";
+        actualizarTxtNums(); 
+        document.getElementById('calcAreaCifras').classList.add('hidden');
+        document.getElementById('calculadora').classList.add('hidden');
+        document.getElementById('targetVal').value = "";
+        document.getElementById('calcStatus').innerText = "...";
+    }
+
+    // LETRAS
+    function addLetra(l) {
+        if(letrasElegidas.length < 10) {
+            letrasElegidas.push(l);
+            document.getElementById('txtLets').innerText = letrasElegidas.join("");
+            if(letrasElegidas.length === 10) { 
+                document.getElementById('playAreaLetras').classList.remove('hidden'); 
+                iniciarCrono(); pintarBotonesLetras(); 
+            }
+        }
+    }
+
+    function corregirUltimaLetraPrevia() {
+        if(letrasElegidas.length > 0 && !crono) {
+            letrasElegidas.pop();
+            document.getElementById('txtLets').innerText = letrasElegidas.join("") || "----------";
+            document.getElementById('playAreaLetras').classList.add('hidden');
+        }
+    }
+
+    function pintarBotonesLetras() {
+        const div = document.getElementById('letrasParaJugar'); div.innerHTML = "";
+        letrasElegidas.forEach(l => {
+            let b = document.createElement('button'); b.className = 'key'; b.style.margin = "2px"; b.innerText = l;
+            b.onclick = () => { if(!tiempoAgotado) { palabraAct += l; document.getElementById('wordDisplay').innerText = palabraAct; b.disabled = true; } };
+            div.appendChild(b);
+        });
+        const divTildes = document.getElementById('tildesParaJugar'); divTildes.innerHTML = "";
+        ['Á','É','Í','Ó','Ú'].forEach(v => {
+            let b = document.createElement('button'); b.className = 'key accent-key'; b.style.margin = "2px"; b.innerText = v;
+            b.onclick = () => { if(!tiempoAgotado) { palabraAct += v; document.getElementById('wordDisplay').innerText = palabraAct; } };
+            divTildes.appendChild(b);
+        });
+    }
+
+    function borrarPalabra() {
+        palabraAct = ""; document.getElementById('wordDisplay').innerText = "";
+        document.querySelectorAll('#letrasParaJugar .key').forEach(b => b.disabled = false);
+    }
+
+    function puntosLetras(v) { 
+        if(v && !puntosDadosRonda) { totalPuntos += palabraAct.length; document.getElementById('ptsTotal').innerText = totalPuntos; puntosDadosRonda = true; } 
+        document.getElementById('validadorLetras').classList.add('hidden'); 
+    }
+
+    function resetTodoLetras() { 
+        letrasElegidas = []; 
+        palabraAct = "";
+        document.getElementById('txtLets').innerText = "----------"; 
+        document.getElementById('wordDisplay').innerText = "";
+        document.getElementById('playAreaLetras').classList.add('hidden'); 
+        document.getElementById('validadorLetras').classList.add('hidden');
+    }
+
+    function terminarPartida() { document.getElementById('ptsFinal').innerText = totalPuntos; document.getElementById('pantallaFinal').classList.remove('hidden'); }
+    function nuevaPartida() { location.reload(); }
+</script>
+</body>
+</html>
